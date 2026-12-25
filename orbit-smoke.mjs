@@ -52,7 +52,8 @@ const page='http://127.0.0.1:'+server.address().port+'/';try {
  check('logo loaded',await evaluate("document.querySelector('.signature img').naturalWidth>0"),true);
  await evaluate("document.querySelector('.orbit-toggle').click()");await rpc('Input.dispatchMouseEvent',{type:'mouseMoved',x:2,y:2});
  check('five timers in orbit',await evaluate("document.querySelectorAll('.orbit-planet').length"),5);
- check('Gemini centered',await evaluate("document.querySelector('.orbit-center').dataset.timer"),'gemini');
+ check('actual M7 logo centered, not a timer',await evaluate("document.querySelector('.orbit-center').matches('a.orbit-brand') && document.querySelector('.orbit-brand img').naturalWidth>0 && !document.querySelector('.orbit-brand').hasAttribute('data-timer')"),true);
+ check('logo direct Instagram link with safe new tab',await evaluate("[document.querySelector('.orbit-brand').href,document.querySelector('.orbit-brand').target,document.querySelector('.orbit-brand').rel]"),['https://www.instagram.com/m7.ai.g/','_blank','noopener noreferrer']);
  const position=()=>evaluate("(()=>{const n=document.querySelector('[data-timer=claude5]');return Math.atan2((parseFloat(n.style.top)-50)/38,(parseFloat(n.style.left)-50)/39);})()");
  await wait(300);let a=await position(); await wait(1100);const normal=Math.abs(await position()-a);check('orbital motion',normal>0.02,true);
  const hover=await evaluate("(()=>{const r=document.querySelector('.orbit-center').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()");
@@ -62,6 +63,7 @@ const page='http://127.0.0.1:'+server.address().port+'/';try {
  check('selection alone does not alter timer',await evaluate("document.querySelector('#big-claude5').textContent.length<=2"),true);
  await evaluate("document.querySelector('.orbit-open').click()");
  check('selected existing configuration opens',await evaluate("document.querySelector('#big-claude5').closest('.card').querySelector('details').open"),true);
+ await evaluate("document.querySelector('.orbit-home').click();document.activeElement.blur()");check('return restores M7 center',await evaluate("document.querySelector('.orbit-center').matches('a.orbit-brand') && document.querySelector('.orbit-open').hidden"),true);
  await evaluate("document.querySelector('.orbit-motion').click()");
  check('pause glyph/accessibility',await evaluate("document.querySelector('.orbit-motion').getAttribute('aria-pressed')"),'true');a=await position();await wait(300);check('explicit pause freezes orbit',await position(),a);
  await evaluate("document.querySelector('.orbit-rate').click()");
@@ -99,6 +101,7 @@ const page='http://127.0.0.1:'+server.address().port+'/';try {
  check('first reduced-motion visit defaults to stable dashboard',await evaluate("document.querySelector('#timer-orbit-panel').hidden && document.querySelector('.timer-orbit-stage').classList.contains('orbit-grid')"),true);
  await rpc('Emulation.setEmulatedMedia',{features:[]});await rpc('Emulation.setDeviceMetricsOverride',{width:320,height:812,deviceScaleFactor:1,mobile:true});await rpc('Emulation.setTouchEmulationEnabled',{enabled:true});await wait(300);
  check('first mobile visit defaults to stable dashboard',await evaluate("document.querySelector('#timer-orbit-panel').hidden && document.querySelector('.timer-orbit-stage').classList.contains('orbit-grid')"),true);
+ check('logo link retained in static selector',await evaluate("document.querySelector('.orbit-brand').href"),'https://www.instagram.com/m7.ai.g/');
  await rpc('Emulation.setDeviceMetricsOverride',{width:1400,height:950,deviceScaleFactor:1,mobile:false});await rpc('Emulation.setTouchEmulationEnabled',{enabled:false});await wait(300);
  check('fresh desktop mode auto-opens orbit',await evaluate("!document.querySelector('#timer-orbit-panel').hidden"),true);
  await evaluate("document.querySelector('.orbit-toggle').click()");await rpc('Page.reload');await wait(400);

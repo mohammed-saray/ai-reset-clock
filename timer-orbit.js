@@ -1,7 +1,7 @@
 /* Optional navigation only: never changes timers, schedules or card controls. */
 const WORDS = {
- en:{title:'Timer navigator',show:'Show timer orbit',hide:'Hide timer orbit',pause:'Pause orbit',play:'Play orbit',speed:'Orbit speed',open:'Open selected timer',grid:'Grid timer selector',orbit:'Orbital timer selector'},
- ar:{title:'مستكشف العدادات',show:'عرض مدار العدادات',hide:'إخفاء مدار العدادات',pause:'إيقاف حركة المدار',play:'تشغيل حركة المدار',speed:'سرعة المدار',open:'فتح العداد المحدد',grid:'شبكة العدادات',orbit:'مدار العدادات'}
+ en:{title:'Timer navigator',show:'Show timer orbit',hide:'Hide timer orbit',pause:'Pause orbit',play:'Play orbit',speed:'Orbit speed',open:'Open selected timer',grid:'Grid timer selector',orbit:'Orbital timer selector',home:'Return M7 to center',brand:'M7 AI.G on Instagram'},
+ ar:{title:'مستكشف العدادات',show:'عرض مدار العدادات',hide:'إخفاء مدار العدادات',pause:'إيقاف حركة المدار',play:'تشغيل حركة المدار',speed:'سرعة المدار',open:'فتح العداد المحدد',grid:'شبكة العدادات',orbit:'مدار العدادات',home:'إعادة M7 إلى المركز',brand:'M7 AI.G على إنستغرام'}
 };
 
 export function createTimerNavigator(host) {
@@ -14,23 +14,26 @@ export function createTimerNavigator(host) {
  const panel=document.createElement('div');panel.id='timer-orbit-panel';panel.hidden=true;
  const controls=document.createElement('div');controls.className='orbit-controls';
  const motion=button('orbit-tool orbit-motion','Ⅱ');
+ const home=button('orbit-tool orbit-home','↶');
  const rate=button('orbit-tool orbit-rate','1×');
  const stage=document.createElement('div');stage.className='timer-orbit-stage';stage.setAttribute('role','group');
+ const brand=document.createElement('a');brand.className='orbit-brand';brand.href='https://www.instagram.com/m7.ai.g/';brand.target='_blank';brand.rel='noopener noreferrer';
+ const logo=document.createElement('img');logo.src='m7-liquid-glass.png';logo.alt='M7 AI.G';logo.width=104;logo.height=104;brand.append(logo);
  const ring=document.createElement('div');ring.className='timer-orbit-ring';ring.setAttribute('aria-hidden','true');
  const selectedName=document.createElement('span');selectedName.className='orbit-selected-name';selectedName.setAttribute('aria-live','polite');
  const open=button('btn orbit-open','');
  const destination=document.createElement('div');destination.className='orbit-destination';destination.append(selectedName,open);
- toolbar.append(toggle);controls.append(motion,rate);panel.append(controls,stage,destination);host.append(toolbar,panel);
+ toolbar.append(toggle,home);controls.append(motion,rate);panel.append(controls,stage,destination);host.append(toolbar,panel);
  host.hidden=false;
  const label=(el,text)=>{el.title=text;el.setAttribute('aria-label',text);};
  const isGrid=()=>narrow.matches||timers.length>12;
  const active=()=>expanded&&!paused&&!focused&&!isGrid()&&!document.hidden;
  const draw=()=>{
   const grid=isGrid();stage.classList.toggle('orbit-grid',grid);
-  const nodes=[...stage.querySelectorAll('.orbit-planet')], rest=nodes.filter(n=>n.dataset.timer!==selected);
+  const nodes=[...stage.querySelectorAll('.orbit-planet,.orbit-brand')], rest=nodes.filter(n=>(n===brand?'':n.dataset.timer)!==selected);
   nodes.forEach(n=>{
-   const center=n.dataset.timer===selected;
-   n.classList.toggle('orbit-center',center);n.setAttribute('aria-pressed',String(center));
+   const center=(n===brand?'':n.dataset.timer)===selected;
+   n.classList.toggle('orbit-center',center);if(n!==brand)n.setAttribute('aria-pressed',String(center));
    if(grid){n.style.removeProperty('left');n.style.removeProperty('top');return;}
    const i=rest.indexOf(n), a=angle+i*2*Math.PI/Math.max(rest.length,1);
    n.style.left=(center?50:50+39*Math.cos(a))+'%';n.style.top=(center?50:50+38*Math.sin(a))+'%';
@@ -52,11 +55,11 @@ export function createTimerNavigator(host) {
    panel.hidden=!expanded;label(motion,paused?w.play:w.pause);motion.textContent=paused?'▶':'Ⅱ';motion.setAttribute('aria-pressed',String(paused));
    label(rate,w.speed+' '+speed+'×');rate.textContent=speed+'×';
    controls.hidden=isGrid();stage.setAttribute('aria-label',isGrid()?w.grid:w.orbit);
-   selectedName.textContent=timers.find(x=>x.id===selected)?.name||'';open.textContent=w.open;
+   selectedName.textContent=timers.find(x=>x.id===selected)?.name||'';open.textContent=w.open;open.hidden=!selected;destination.hidden=!selected;home.hidden=!expanded||!selected;label(home,w.home);label(brand,w.brand);
    draw();syncAnimation();
  };
  const render=()=>{
-   stage.replaceChildren(ring);
+   stage.replaceChildren(ring,brand);
    timers.forEach(x=>{
     const node=button('orbit-planet','');node.dataset.timer=x.id;node.style.setProperty('--planet','var('+x.color+')');
     const icon=document.createElement('span');icon.className='orbit-glyph';icon.textContent=x.glyph;icon.setAttribute('aria-hidden','true');
@@ -67,6 +70,7 @@ export function createTimerNavigator(host) {
    refresh();
  };
  toggle.addEventListener('click',()=>{expanded=!expanded;choice=expanded;try{localStorage.setItem('arc:orbitVisible',String(choice));}catch{}refresh();});
+ home.addEventListener('click',()=>{selected='';refresh();brand.focus({preventScroll:true});});
  motion.addEventListener('click',()=>{paused=!paused;refresh();});
  rate.addEventListener('click',()=>{speed=speed===1?2:speed===2?3:1;refresh();});
  panel.addEventListener('pointerenter',()=>{hovering=true;syncAnimation();});
@@ -84,5 +88,5 @@ export function createTimerNavigator(host) {
    const target=details?.querySelector('summary')||card.querySelector('.x');
    target?.focus({preventScroll:true});
  });
- return {update(data,locale){timers=data;lang=WORDS[locale]?locale:'en';if(!timers.some(x=>x.id===selected))selected=timers[0]?.id||'';render();}};
+ return {update(data,locale){timers=data;lang=WORDS[locale]?locale:'en';if(!timers.some(x=>x.id===selected))selected='';render();}};
 }
