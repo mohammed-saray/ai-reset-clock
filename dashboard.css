@@ -34,8 +34,8 @@ footer{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:28px;fo
 @media(hover:hover) and (pointer:fine){
  .reading-guide{position:relative;transform-origin:left center}
  [dir=rtl] .reading-guide{transform-origin:right center}
- .reading-guide::after{content:"";position:absolute;left:var(--reading-x,0);top:var(--reading-y,0);width:var(--reading-w,0);height:2px;border-radius:3px;background:var(--accent);box-shadow:0 0 7px var(--accent);opacity:0;pointer-events:none;transition:opacity .15s ease}
- .reading-guide.is-reading::after{opacity:1}
+ .reading-guide::after{content:"";display:none;position:absolute;left:var(--reading-x,0);top:var(--reading-y,0);width:var(--reading-w,0);height:2px;border-radius:3px;background:var(--accent);box-shadow:0 0 7px var(--accent);opacity:0;pointer-events:none;transition:opacity .15s ease}
+ .reading-guide.is-reading::after{display:block;opacity:1}
 }
 @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){.reading-guide{transition:transform .18s ease}.reading-guide.is-reading{transform:scale(1.025)}}
 @media(prefers-reduced-motion:reduce){.reading-guide::after{transition:none!important}}

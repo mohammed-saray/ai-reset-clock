@@ -86,3 +86,13 @@ test('detect a reset already observed during the preceding clock tick', () => {
   assert.equal(crossedReset(null, deadline - 500, deadline + 500), false);
   assert.equal(crossedReset(deadline, deadline - 500, deadline + 120000), false);
 });
+
+test('weekly edit controls restore the selected local weekday and time', () => {
+  const localTuesday = new Date(2026, 11, 29, 12, 15);
+  assert.deepEqual(clock.weeklyFormValues(localTuesday.toISOString()), {weekday: 2, time: '12:15'});
+  const localSunday = new Date(2026, 11, 27, 3, 5);
+  assert.deepEqual(clock.weeklyFormValues(localSunday.toISOString()), {weekday: 0, time: '03:05'});
+  for (const invalid of [undefined, null, '', 'bad date']) {
+    assert.deepEqual(clock.weeklyFormValues(invalid), {weekday: 0, time: '09:00'});
+  }
+});

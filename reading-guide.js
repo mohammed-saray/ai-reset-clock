@@ -1,12 +1,15 @@
 /* M7 reading guide: highlight the rendered line under the pointer. */
 document.addEventListener('DOMContentLoaded', () => {
   const fine = matchMedia('(hover: hover) and (pointer: fine)');
-  const selector = '.sub,.hint,.hero-note,.utility p,.faq p';
+  const selector = '.sub,.hero-note,.card-settings > .hint,.utility p,.faq p';
   let paragraph = null, pending = 0, y = 0;
   function clear() {
     if (pending) cancelAnimationFrame(pending);
     pending = 0;
-    if (paragraph) paragraph.classList.remove('is-reading');
+    if (paragraph) {
+      paragraph.classList.remove('is-reading');
+      for (const variable of ['--reading-x','--reading-y','--reading-w']) paragraph.style.removeProperty(variable);
+    }
     paragraph = null;
   }
   function draw() {
@@ -45,4 +48,7 @@ document.addEventListener('DOMContentLoaded', () => {
   },{passive:true});
   document.addEventListener('pointerleave',clear);
   window.addEventListener('blur',clear);
+  window.addEventListener('resize',clear);
+  window.addEventListener('scroll',clear,{passive:true});
+  fine.addEventListener('change',clear);
 });

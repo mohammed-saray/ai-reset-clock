@@ -129,7 +129,7 @@ footer a,.faq a{color:var(--accent)}
 </div>
 
 <script type="module">
-import { nextPacificMidnight, fiveHourReset, nextWeekly, rollForward, parseDuration, formatLeft, estimateTokens, nextResetSummary, crossedReset, sanitizeCustomTimers }
+import { nextPacificMidnight, fiveHourReset, nextWeekly, rollForward, parseDuration, formatLeft, estimateTokens, nextResetSummary, crossedReset, sanitizeCustomTimers, weeklyFormValues }
   from "./clock.js";
 
 const T = {
@@ -238,9 +238,12 @@ function controls(b) {
     <div class="row"><button class="btn" data-act="now" data-id="${b.id}">${t("startNow")}</button>
       <span class="hint">${t("firstMsg")}</span><input type="time" data-first="${b.id}" aria-label="${t("firstMsg")}"></div>
     <div class="row">${dur}</div>`;
-  if (b.mode === "weekly") return `
-    <div class="row"><select data-wd="${b.id}" aria-label="${t("weekday")}">${DAYS[lang].map((d, i) => `<option value="${i}">${d}</option>`).join("")}</select>
-      <input type="time" data-wt="${b.id}" value="09:00" aria-label="${t("timeLabel")}"><button class="btn" data-act="weekly" data-id="${b.id}">${t("set")}</button>${clr}</div>`;
+  if (b.mode === "weekly") {
+    const weekly = weeklyFormValues(timers[b.id]?.at);
+    return `
+    <div class="row"><select data-wd="${b.id}" aria-label="${t("weekday")}">${DAYS[lang].map((d, i) => `<option value="${i}"${i === weekly.weekday ? " selected" : ""}>${d}</option>`).join("")}</select>
+      <input type="time" data-wt="${b.id}" value="${weekly.time}" aria-label="${t("timeLabel")}"><button class="btn" data-act="weekly" data-id="${b.id}">${t("set")}</button>${clr}</div>`;
+  }
   return `<div class="row">${dur}</div>`;
 }
 

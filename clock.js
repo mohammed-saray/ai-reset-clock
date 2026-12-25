@@ -41,6 +41,14 @@ export function nextWeekly(weekday, hh, mm, now = new Date()) {
   return d;
 }
 
+/** Restore the selected local weekday and time from a saved weekly reset anchor. */
+export function weeklyFormValues(savedAt) {
+  const date = typeof savedAt === "string" ? new Date(savedAt) : null;
+  if (!date || !Number.isFinite(date.getTime())) return { weekday: 0, time: "09:00" };
+  const pad = n => String(n).padStart(2, "0");
+  return { weekday: date.getDay(), time: pad(date.getHours()) + ":" + pad(date.getMinutes()) };
+}
+
 /** Roll a repeating reset forward until it's in the future. */
 export function rollForward(at, everyMs, now = new Date()) {
   let t = new Date(at).getTime();
