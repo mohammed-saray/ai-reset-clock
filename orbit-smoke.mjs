@@ -51,7 +51,7 @@ const page='http://127.0.0.1:'+server.address().port+'/';try {
  await evaluate("document.querySelector('.orbit-toggle').click()");check('icon-only toggle closes orbit',await evaluate("document.querySelector('#timer-orbit-panel').hidden && document.querySelector('.orbit-toggle').textContent==='◎'"),true);
  check('logo loaded',await evaluate("document.querySelector('.signature img').naturalWidth>0"),true);
  await evaluate("document.querySelector('.orbit-toggle').click()");await rpc('Input.dispatchMouseEvent',{type:'mouseMoved',x:2,y:2});
- check('five timers in orbit',await evaluate("document.querySelectorAll('.orbit-planet').length"),5);
+ check('five timers in orbit',await evaluate("document.querySelectorAll('.orbit-planet[data-timer]').length"),5);
  check('actual M7 logo centered, not a timer',await evaluate("document.querySelector('.orbit-center').matches('a.orbit-brand') && document.querySelector('.orbit-brand img').naturalWidth>0 && !document.querySelector('.orbit-brand').hasAttribute('data-timer')"),true);
  check('logo direct Instagram link with safe new tab',await evaluate("[document.querySelector('.orbit-brand').href,document.querySelector('.orbit-brand').target,document.querySelector('.orbit-brand').rel]"),['https://www.instagram.com/m7.ai.g/','_blank','noopener noreferrer']);
  const position=()=>evaluate("(()=>{const n=document.querySelector('[data-timer=claude5]');return Math.atan2((parseFloat(n.style.top)-50)/38,(parseFloat(n.style.left)-50)/39);})()");
@@ -65,6 +65,17 @@ const page='http://127.0.0.1:'+server.address().port+'/';try {
  check('selected existing configuration opens',await evaluate("document.querySelector('#big-claude5').closest('.card').querySelector('details').open"),true);
  await evaluate("document.querySelector('.orbit-home').click();document.activeElement.blur()");check('return restores M7 center',await evaluate("document.querySelector('.orbit-center').matches('a.orbit-brand') && document.querySelector('.orbit-open').hidden"),true);
  await evaluate("document.querySelector('.orbit-motion').click()");
+ check('three real utility sections in same orbit',await evaluate("document.querySelectorAll('.orbit-planet[data-section]').length"),3);
+ for(const id of ['utility-add','utility-tokens','utility-faq']){
+   await evaluate("document.querySelector('[data-section="+id+"]').click()");
+   check(id+' moves to center',await evaluate("document.querySelector('.orbit-center').dataset.section"),id);
+   await evaluate("document.querySelector('.orbit-open').click()");
+   check(id+' opens actual panel and focuses summary',await evaluate("document.getElementById('"+id+"').open && document.activeElement===document.getElementById('"+id+"').querySelector('summary')"),true);
+   await evaluate("document.getElementById('"+id+"').open=false;document.querySelector('.orbit-home').click();document.activeElement.blur()");
+ }
+ await evaluate("document.querySelector('[data-section=utility-tokens]').click();document.querySelector('[data-section=utility-tokens]').click()");
+ check('selected section icon directly opens existing content',await evaluate("document.getElementById('utility-tokens').open && document.activeElement===document.querySelector('#utility-tokens summary')"),true);
+ await evaluate("document.getElementById('utility-tokens').open=false;document.querySelector('.orbit-home').click();document.activeElement.blur()");
  check('pause glyph/accessibility',await evaluate("document.querySelector('.orbit-motion').getAttribute('aria-pressed')"),'true');a=await position();await wait(300);check('explicit pause freezes orbit',await position(),a);
  await evaluate("document.querySelector('.orbit-rate').click()");
  check('speed to 2',await evaluate("document.querySelector('.orbit-rate').textContent"),'2×');
@@ -74,12 +85,12 @@ const page='http://127.0.0.1:'+server.address().port+'/';try {
  await rpc('Input.dispatchMouseEvent',{type:'mouseMoved',x:3,y:3});
  const p=()=>evaluate("document.querySelector('[data-timer=gemini]').style.left");a=await p();await wait(500);check('resume motion',a!==await p(),true);
  await evaluate("document.querySelector('#cName').value='Orbit custom';document.querySelector('#cIn').value='2m';document.querySelector('#cAdd').click()");
- check('custom timer added',await evaluate("document.querySelectorAll('.orbit-planet').length"),6);
+ check('custom timer added',await evaluate("document.querySelectorAll('.orbit-planet[data-timer]').length"),6);
  check('nearest custom',await evaluate("document.querySelector('#next-name').textContent"),'Orbit custom');
- await evaluate("document.querySelector('.orbit-planet:last-child').click();document.querySelector('.orbit-open').click()");
+ await evaluate("[...document.querySelectorAll('.orbit-planet[data-timer]')].at(-1).click();document.querySelector('.orbit-open').click()");
  check('custom selected card focus',await evaluate("document.activeElement.dataset.act"),'del');
  await evaluate("document.activeElement.click()");
- check('removed custom reflected',await evaluate("document.querySelectorAll('.orbit-planet').length"),5);
+ check('removed custom reflected',await evaluate("document.querySelectorAll('.orbit-planet[data-timer]').length"),5);
  await evaluate("document.querySelector('[data-timer=claudeW]').click();document.querySelector('.orbit-open').click();document.querySelector('[data-wd=claudeW]').value=2;document.querySelector('[data-wt=claudeW]').value='12:15';document.querySelector('[data-act=weekly][data-id=claudeW]').click()");
  check('weekly form values preserved',await evaluate("[document.querySelector('[data-wd=claudeW]').value,document.querySelector('[data-wt=claudeW]').value]"),['2','12:15']);
  await evaluate("document.querySelector('#lang').click()");
@@ -91,6 +102,9 @@ const page='http://127.0.0.1:'+server.address().port+'/';try {
  check('reading underline real pointer',await evaluate("document.querySelector('.hero-note').classList.contains('is-reading')"),true);
  await rpc('Emulation.setDeviceMetricsOverride',{width:320,height:812,deviceScaleFactor:1,mobile:true});await rpc('Emulation.setTouchEmulationEnabled',{enabled:true});await wait(250);
  check('mobile grid fallback',await evaluate("document.querySelector('.timer-orbit-stage').classList.contains('orbit-grid')"),true);
+ await evaluate("document.querySelector('[data-section=utility-faq]').click();document.querySelector('.orbit-open').click()");
+ check('mobile section opens real FAQ',await evaluate("document.getElementById('utility-faq').open && document.activeElement===document.querySelector('#utility-faq summary')"),true);
+ await evaluate("document.getElementById('utility-faq').open=false;document.querySelector('.orbit-home').click();document.activeElement.blur()");
  check('mobile no overflow',await evaluate("document.documentElement.scrollWidth<=document.documentElement.clientWidth+1"),true);
  await rpc('Emulation.setDeviceMetricsOverride',{width:1400,height:950,deviceScaleFactor:1,mobile:false});await rpc('Emulation.setTouchEmulationEnabled',{enabled:false});
  await rpc('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});await wait(100);

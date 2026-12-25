@@ -1,7 +1,7 @@
 /* Optional navigation only: never changes timers, schedules or card controls. */
 const WORDS = {
- en:{title:'Timer navigator',show:'Show timer orbit',hide:'Hide timer orbit',pause:'Pause orbit',play:'Play orbit',speed:'Orbit speed',open:'Open selected timer',grid:'Grid timer selector',orbit:'Orbital timer selector',home:'Return M7 to center',brand:'M7 AI.G on Instagram'},
- ar:{title:'مستكشف العدادات',show:'عرض مدار العدادات',hide:'إخفاء مدار العدادات',pause:'إيقاف حركة المدار',play:'تشغيل حركة المدار',speed:'سرعة المدار',open:'فتح العداد المحدد',grid:'شبكة العدادات',orbit:'مدار العدادات',home:'إعادة M7 إلى المركز',brand:'M7 AI.G على إنستغرام'}
+ en:{title:'Timer navigator',show:'Show timer orbit',hide:'Hide timer orbit',pause:'Pause orbit',play:'Play orbit',speed:'Orbit speed',open:'Open selected timer',openSection:'Open selected section',grid:'Grid timer and section selector',orbit:'Orbital timer and section selector',home:'Return M7 to center',brand:'M7 AI.G on Instagram'},
+ ar:{title:'مستكشف العدادات',show:'عرض مدار العدادات',hide:'إخفاء مدار العدادات',pause:'إيقاف حركة المدار',play:'تشغيل حركة المدار',speed:'سرعة المدار',open:'فتح العداد المحدد',openSection:'فتح القسم المحدد',grid:'شبكة العدادات والأقسام',orbit:'مدار العدادات والأقسام',home:'إعادة M7 إلى المركز',brand:'M7 AI.G على إنستغرام'}
 };
 
 export function createTimerNavigator(host) {
@@ -30,9 +30,9 @@ export function createTimerNavigator(host) {
  const active=()=>expanded&&!paused&&!focused&&!isGrid()&&!document.hidden;
  const draw=()=>{
   const grid=isGrid();stage.classList.toggle('orbit-grid',grid);
-  const nodes=[...stage.querySelectorAll('.orbit-planet,.orbit-brand')], rest=nodes.filter(n=>(n===brand?'':n.dataset.timer)!==selected);
+  const nodes=[...stage.querySelectorAll('.orbit-planet,.orbit-brand')], rest=nodes.filter(n=>(n===brand?'':n.dataset.navId)!==selected);
   nodes.forEach(n=>{
-   const center=(n===brand?'':n.dataset.timer)===selected;
+   const center=(n===brand?'':n.dataset.navId)===selected;
    n.classList.toggle('orbit-center',center);if(n!==brand)n.setAttribute('aria-pressed',String(center));
    if(grid){n.style.removeProperty('left');n.style.removeProperty('top');return;}
    const i=rest.indexOf(n), a=angle+i*2*Math.PI/Math.max(rest.length,1);
@@ -55,16 +55,16 @@ export function createTimerNavigator(host) {
    panel.hidden=!expanded;label(motion,paused?w.play:w.pause);motion.textContent=paused?'▶':'Ⅱ';motion.setAttribute('aria-pressed',String(paused));
    label(rate,w.speed+' '+speed+'×');rate.textContent=speed+'×';
    controls.hidden=isGrid();stage.setAttribute('aria-label',isGrid()?w.grid:w.orbit);
-   selectedName.textContent=timers.find(x=>x.id===selected)?.name||'';open.textContent=w.open;open.hidden=!selected;destination.hidden=!selected;home.hidden=!expanded||!selected;label(home,w.home);label(brand,w.brand);
+   const current=timers.find(x=>x.id===selected);selectedName.textContent=current?.name||'';open.textContent=current?.section?(w.openSection||WORDS.en.openSection):w.open;open.hidden=!selected;destination.hidden=!selected;home.hidden=!expanded||!selected;label(home,w.home);label(brand,w.brand);
    draw();syncAnimation();
  };
  const render=()=>{
    stage.replaceChildren(ring,brand);
    timers.forEach(x=>{
-    const node=button('orbit-planet','');node.dataset.timer=x.id;node.style.setProperty('--planet','var('+x.color+')');
+    const node=button('orbit-planet','');node.dataset.navId=x.id;if(x.section)node.dataset.section=x.id;else node.dataset.timer=x.id;node.style.setProperty('--planet','var('+x.color+')');
     const icon=document.createElement('span');icon.className='orbit-glyph';icon.textContent=x.glyph;icon.setAttribute('aria-hidden','true');
     const name=document.createElement('span');name.className='orbit-label';name.textContent=x.name;
-    node.append(icon,name);label(node,x.name);node.addEventListener('click',()=>{if(selected===x.id)return;stage.classList.add('orbit-swapping');clearTimeout(swapTimer);swapTimer=setTimeout(()=>stage.classList.remove('orbit-swapping'),440);selected=x.id;refresh();});
+    node.append(icon,name);label(node,x.name);node.addEventListener('click',()=>{if(selected===x.id){openSelected();return;}stage.classList.add('orbit-swapping');clearTimeout(swapTimer);swapTimer=setTimeout(()=>stage.classList.remove('orbit-swapping'),440);selected=x.id;refresh();});
     stage.append(node);
    });
    refresh();
@@ -79,7 +79,10 @@ export function createTimerNavigator(host) {
  panel.addEventListener('focusout',e=>{focused=!!e.relatedTarget && panel.contains(e.relatedTarget) && e.relatedTarget.matches(':focus-visible');syncAnimation();});
  document.addEventListener('visibilitychange',syncAnimation);
  narrow.addEventListener('change',()=>{if(choice===null)expanded=!narrow.matches;refresh();});
- open.addEventListener('click',()=>{
+ open.addEventListener('click',openSelected);
+ function openSelected(){
+   const item=timers.find(x=>x.id===selected);
+   if(item?.section){const section=document.getElementById(item.id);if(!section)return;section.open=true;section.scrollIntoView({block:'center',behavior:'auto'});section.querySelector('summary')?.focus({preventScroll:true});return;}
    const card=document.getElementById('big-'+selected)?.closest('.card');
    if(!card)return;
    const details=card.querySelector('.card-settings');
@@ -87,6 +90,6 @@ export function createTimerNavigator(host) {
    card.scrollIntoView({block:'center',behavior:'auto'});
    const target=details?.querySelector('summary')||card.querySelector('.x');
    target?.focus({preventScroll:true});
- });
+ }
  return {update(data,locale){timers=data;lang=WORDS[locale]?locale:'en';if(!timers.some(x=>x.id===selected))selected='';render();}};
 }

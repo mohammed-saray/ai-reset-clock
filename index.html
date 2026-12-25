@@ -87,7 +87,7 @@ footer a,.faq a{color:var(--accent)}
   <div id="timer-navigator" hidden></div>
   <div class="grid" id="grid"></div>
 
-  <details class="utility">
+  <details class="utility" id="utility-add">
     <summary data-i="addTitle"></summary>
     <div class="card" style="--c:var(--custom)">
       <div class="row">
@@ -108,14 +108,14 @@ footer a,.faq a{color:var(--accent)}
     </div>
   </details>
 
-  <details class="utility">
+  <details class="utility" id="utility-tokens">
     <summary data-i="tokTitle"></summary>
     <textarea id="tok" data-ph="tokPh"></textarea>
     <div class="stats" id="tokStats"></div>
     <p class="hint" data-i="tokHint"></p>
   </details>
 
-  <details class="utility faq">
+  <details class="utility faq" id="utility-faq">
     <summary data-i="faqTitle"></summary>
     <div id="faq"></div>
   </details>
@@ -280,7 +280,7 @@ function build() {
       <div class="when" id="when-${c.id}"></div>
     </article>`);
   document.getElementById("grid").innerHTML = cards.concat(mine).join("");
-  timerNavigator.update([...BUILTIN.map(b => ({id:b.id, name:t(b.name), color:b.c, glyph:b.tag === "Google" ? "✦" : b.tag === "Anthropic" ? "✳" : "◉"})), ...custom.map(c => ({id:c.id, name:c.name, color:"--custom", glyph:"◷"}))], lang);
+  timerNavigator.update([...BUILTIN.map(b => ({id:b.id, name:t(b.name), color:b.c, glyph:b.tag === "Google" ? "✦" : b.tag === "Anthropic" ? "✳" : "◉"})), ...custom.map(c => ({id:c.id, name:c.name, color:"--custom", glyph:"◷"})), {id:"utility-add", section:true, name:t("addTitle"), color:"--custom", glyph:"+"}, {id:"utility-tokens", section:true, name:t("tokTitle"), color:"--gemini", glyph:"#"}, {id:"utility-faq", section:true, name:t("faqTitle"), color:"--accent", glyph:"?"}], lang);
   document.getElementById("faq").innerHTML = t("faq").map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("");
   tokenStats();
   tick();
