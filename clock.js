@@ -44,7 +44,8 @@ export function nextWeekly(weekday, hh, mm, now = new Date()) {
 /** Roll a repeating reset forward until it's in the future. */
 export function rollForward(at, everyMs, now = new Date()) {
   let t = new Date(at).getTime();
-  if (!everyMs || t > now.getTime()) return new Date(t);
+  // Invalid anchor, or a non-repeating / invalid interval (0, negative, NaN, Infinity): never roll.
+  if (!Number.isFinite(t) || !Number.isFinite(everyMs) || everyMs <= 0 || t > now.getTime()) return new Date(t);
   const steps = Math.ceil((now.getTime() - t) / everyMs);
   return new Date(t + steps * everyMs + (t + steps * everyMs === now.getTime() ? everyMs : 0));
 }
@@ -53,7 +54,7 @@ export function rollForward(at, everyMs, now = new Date()) {
 export function parseDuration(text) {
   const s = String(text).trim().toLowerCase();
   if (!s) return null;
-  if (/^\d+(\.\d+)?$/.test(s)) return Number(s) * 60e3; // bare number = minutes
+  if (/^\d+(\.\d+)?$/.test(s)) { const v = Number(s) * 60e3; return Number.isFinite(v) ? v : null; } // bare number = minutes
   const re = /(\d+(?:\.\d+)?)\s*(d|days?|h|hours?|hrs?|m(?!s)|min(?:ute)?s?|s|sec(?:ond)?s?|ms)(?![a-z])/g;
   let total = 0, any = false, m;
   while ((m = re.exec(s))) {
@@ -62,7 +63,9 @@ export function parseDuration(text) {
     total += u.startsWith("d") ? v * 864e5 : u.startsWith("h") ? v * 36e5 : u === "ms" ? v
       : u.startsWith("s") ? v * 1e3 : v * 6e4;
   }
-  return any ? total : null;
+  // Reject trailing/leading garbage ("3h banana", "1h30") instead of silently using the part that parsed.
+  if (!any || s.replace(re, "").replace(/\band\b|[\s,]+/g, "") !== "") return null;
+  return Number.isFinite(total) ? total : null;
 }
 
 export function formatLeft(ms) {
@@ -81,4 +84,48 @@ export function estimateTokens(text) {
     t += o < 0x370 ? 0.25 : o < 0x800 ? 0.4 : (o >= 0x3000 && o < 0xa000) || (o >= 0xac00 && o < 0xd7b0) ? 1 / 1.5 : 1 / 3;
   }
   return text ? Math.max(1, Math.round(t)) : 0;
+}
+/** Earliest valid future reset, or null when nothing is scheduled. */
+export function nextResetSummary(list, now = new Date()) {
+  const time = Number(now);
+  let best = null;
+  for (const item of list) {
+    if (item.at == null) continue;
+    const left = new Date(item.at).getTime() - time;
+    if (Number.isFinite(left) && left > 0 && (!best || left < best.left)) {
+      best = { id: item.id, name: item.name, left, at: new Date(item.at) };
+    }
+  }
+  return best;
+}
+
+export const REPEAT_OPTIONS = [0, 5 * 36e5, 864e5, 6048e5];
+
+/** Validate custom timers loaded from localStorage; never mutates the input or storage. */
+export function sanitizeCustomTimers(list) {
+  if (!Array.isArray(list)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const c of list) {
+    if (!c || typeof c.id !== "string" || !/^c[0-9]+$/.test(c.id) || seen.has(c.id)) continue;
+    if ((typeof c.at !== "string" && typeof c.at !== "number") || !Number.isFinite(new Date(c.at).getTime())) continue;
+    seen.add(c.id);
+    const created = c.created != null && Number.isFinite(new Date(c.created).getTime()) ? c.created : undefined;
+    out.push({
+      id: c.id,
+      name: (typeof c.name === "string" ? c.name.trim() : "").slice(0, 60) || "Timer",
+      at: c.at,
+      every: REPEAT_OPTIONS.includes(Number(c.every)) ? Number(c.every) : 0,
+      ...(created !== undefined && { created }),
+    });
+  }
+  return out;
+}
+
+/** Only alert for deadlines observed before the current tick, not stale resets. */
+export function crossedReset(deadline, previousTick, currentTick, maxLate = 60000) {
+  if (deadline == null || previousTick == null || currentTick == null) return false;
+  const d = Number(deadline), p = Number(previousTick), c = Number(currentTick);
+  return Number.isFinite(d) && Number.isFinite(p) && Number.isFinite(c)
+    && p < d && d <= c && c - d <= maxLate;
 }
