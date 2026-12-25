@@ -6,7 +6,8 @@ const WORDS = {
 
 export function createTimerNavigator(host) {
  const narrow = matchMedia('(max-width: 700px), (prefers-reduced-motion: reduce), (pointer: coarse)');
- let timers=[], selected='', lang='en', expanded=false, paused=false, hovering=false, focused=false, speed=1, angle=0, last=0, frame=0, swapTimer=0;
+ let choice=null;try{const saved=localStorage.getItem('arc:orbitVisible');if(saved==='true'||saved==='false')choice=saved==='true';}catch{}
+ let timers=[], selected='', lang='en', expanded=choice??!narrow.matches, paused=false, hovering=false, focused=false, speed=1, angle=0, last=0, frame=0, swapTimer=0;
  const button=(cls,text)=>{const el=document.createElement('button');el.type='button';el.className=cls;el.textContent=text;return el;};
  const toolbar=document.createElement('div');toolbar.className='timer-orbit-tools';
  const toggle=button('orbit-tool orbit-toggle','◎');
@@ -65,7 +66,7 @@ export function createTimerNavigator(host) {
    });
    refresh();
  };
- toggle.addEventListener('click',()=>{expanded=!expanded;refresh();});
+ toggle.addEventListener('click',()=>{expanded=!expanded;choice=expanded;try{localStorage.setItem('arc:orbitVisible',String(choice));}catch{}refresh();});
  motion.addEventListener('click',()=>{paused=!paused;refresh();});
  rate.addEventListener('click',()=>{speed=speed===1?2:speed===2?3:1;refresh();});
  panel.addEventListener('pointerenter',()=>{hovering=true;syncAnimation();});
@@ -73,7 +74,7 @@ export function createTimerNavigator(host) {
  panel.addEventListener('focusin',e=>{focused=e.target.matches(':focus-visible');syncAnimation();});
  panel.addEventListener('focusout',e=>{focused=!!e.relatedTarget && panel.contains(e.relatedTarget) && e.relatedTarget.matches(':focus-visible');syncAnimation();});
  document.addEventListener('visibilitychange',syncAnimation);
- narrow.addEventListener('change',refresh);
+ narrow.addEventListener('change',()=>{if(choice===null)expanded=!narrow.matches;refresh();});
  open.addEventListener('click',()=>{
    const card=document.getElementById('big-'+selected)?.closest('.card');
    if(!card)return;

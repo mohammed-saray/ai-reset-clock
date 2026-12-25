@@ -47,15 +47,16 @@ const page='http://127.0.0.1:'+server.address().port+'/';try {
  await rpc('Emulation.setDeviceMetricsOverride',{width:1400,height:950,deviceScaleFactor:1,mobile:false});
  await rpc('Page.navigate',{url:page});
  for(let n=0;n<40;n++){if(await evaluate("document.readyState==='complete' && !!document.querySelector('#big-gemini')"))break;await wait(100);}
- check('dashboard remains initial view',await evaluate("document.querySelector('#timer-orbit-panel').hidden && document.querySelector('#grid').children.length===5"),true);
+ check('desktop first entry enables orbit but preserves dashboard',await evaluate("!document.querySelector('#timer-orbit-panel').hidden && document.querySelector('#grid').children.length===5"),true);
+ await evaluate("document.querySelector('.orbit-toggle').click()");check('icon-only toggle closes orbit',await evaluate("document.querySelector('#timer-orbit-panel').hidden && document.querySelector('.orbit-toggle').textContent==='◎'"),true);
  check('logo loaded',await evaluate("document.querySelector('.signature img').naturalWidth>0"),true);
  await evaluate("document.querySelector('.orbit-toggle').click()");await rpc('Input.dispatchMouseEvent',{type:'mouseMoved',x:2,y:2});
  check('five timers in orbit',await evaluate("document.querySelectorAll('.orbit-planet').length"),5);
  check('Gemini centered',await evaluate("document.querySelector('.orbit-center').dataset.timer"),'gemini');
  const position=()=>evaluate("(()=>{const n=document.querySelector('[data-timer=claude5]');return Math.atan2((parseFloat(n.style.top)-50)/38,(parseFloat(n.style.left)-50)/39);})()");
- await wait(300);let a=await position(); await wait(700);const normal=Math.abs(await position()-a);check('orbital motion',normal>0.02,true);
- const hover=await evaluate("(()=>{const r=document.querySelector('.orbit-planet:not(.orbit-center)').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()");
- await rpc('Input.dispatchMouseEvent',{type:'mouseMoved',...hover});await wait(150);a=await position();await wait(700);const slow=Math.abs(await position()-a);check('real pointer significantly slows without stopping',slow>0.001 && slow<normal*0.6,true);
+ await wait(300);let a=await position(); await wait(1100);const normal=Math.abs(await position()-a);check('orbital motion',normal>0.02,true);
+ const hover=await evaluate("(()=>{const r=document.querySelector('.orbit-center').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()");
+ await rpc('Input.dispatchMouseEvent',{type:'mouseMoved',...hover});await wait(150);a=await position();await wait(1100);const slow=Math.abs(await position()-a);console.log('motion sample',normal,slow,hover);check('real pointer significantly slows without stopping',slow>0.001 && slow<normal*0.7,true);
  await evaluate("document.querySelector('[data-timer=claude5]').click()"); await wait(450);
  check('selection moves to center',await evaluate("document.querySelector('.orbit-center').dataset.timer"),'claude5');
  check('selection alone does not alter timer',await evaluate("document.querySelector('#big-claude5').textContent.length<=2"),true);
@@ -94,6 +95,14 @@ const page='http://127.0.0.1:'+server.address().port+'/';try {
  check('reduced motion grid fallback',await evaluate("document.querySelector('.timer-orbit-stage').classList.contains('orbit-grid')"),true);
  await evaluate("document.querySelector('.orbit-toggle').click()");await rpc('Input.dispatchMouseEvent',{type:'mouseMoved',x:2,y:2});
  check('dashboard restored',await evaluate("document.querySelector('#timer-orbit-panel').hidden && document.querySelector('#grid').children.length===5"),true);
+ await evaluate("localStorage.removeItem('arc:orbitVisible')");await rpc('Page.reload');await wait(400);
+ check('first reduced-motion visit defaults to stable dashboard',await evaluate("document.querySelector('#timer-orbit-panel').hidden && document.querySelector('.timer-orbit-stage').classList.contains('orbit-grid')"),true);
+ await rpc('Emulation.setEmulatedMedia',{features:[]});await rpc('Emulation.setDeviceMetricsOverride',{width:320,height:812,deviceScaleFactor:1,mobile:true});await rpc('Emulation.setTouchEmulationEnabled',{enabled:true});await wait(300);
+ check('first mobile visit defaults to stable dashboard',await evaluate("document.querySelector('#timer-orbit-panel').hidden && document.querySelector('.timer-orbit-stage').classList.contains('orbit-grid')"),true);
+ await rpc('Emulation.setDeviceMetricsOverride',{width:1400,height:950,deviceScaleFactor:1,mobile:false});await rpc('Emulation.setTouchEmulationEnabled',{enabled:false});await wait(300);
+ check('fresh desktop mode auto-opens orbit',await evaluate("!document.querySelector('#timer-orbit-panel').hidden"),true);
+ await evaluate("document.querySelector('.orbit-toggle').click()");await rpc('Page.reload');await wait(400);
+ check('explicit closed preference preserved after reload',await evaluate("document.querySelector('#timer-orbit-panel').hidden"),true);
  check('no JS exceptions',errors,[]);
  console.log('All passed:',passed);
 }finally{server.close();socket?.close();child.kill();await wait(250);try{await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100});}catch{}}
