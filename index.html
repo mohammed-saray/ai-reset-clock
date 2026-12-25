@@ -62,6 +62,7 @@ footer a,.faq a{color:var(--accent)}
 @media (max-width:520px){.big{font-size:28px}h1{font-size:22px}}
 </style>
 <link rel="stylesheet" href="dashboard.css">
+<link rel="stylesheet" href="timer-orbit.css">
 </head>
 <body>
 <div class="wrap">
@@ -83,6 +84,7 @@ footer a,.faq a{color:var(--accent)}
     <span><span data-i="pacific"></span> <b id="pt"></b></span>
   </div></section>
 
+  <div id="timer-navigator" hidden></div>
   <div class="grid" id="grid"></div>
 
   <details class="utility">
@@ -131,6 +133,7 @@ footer a,.faq a{color:var(--accent)}
 <script type="module">
 import { nextPacificMidnight, fiveHourReset, nextWeekly, rollForward, parseDuration, formatLeft, estimateTokens, nextResetSummary, crossedReset, sanitizeCustomTimers, weeklyFormValues }
   from "./clock.js";
+import { createTimerNavigator } from './timer-orbit.js';
 
 const T = {
   en: {
@@ -247,6 +250,7 @@ function controls(b) {
   return `<div class="row">${dur}</div>`;
 }
 
+const timerNavigator = createTimerNavigator(document.getElementById("timer-navigator"));
 function build() {
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
@@ -276,6 +280,7 @@ function build() {
       <div class="when" id="when-${c.id}"></div>
     </article>`);
   document.getElementById("grid").innerHTML = cards.concat(mine).join("");
+  timerNavigator.update([...BUILTIN.map(b => ({id:b.id, name:t(b.name), color:b.c, glyph:b.tag === "Google" ? "✦" : b.tag === "Anthropic" ? "✳" : "◉"})), ...custom.map(c => ({id:c.id, name:c.name, color:"--custom", glyph:"◷"}))], lang);
   document.getElementById("faq").innerHTML = t("faq").map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("");
   tokenStats();
   tick();
